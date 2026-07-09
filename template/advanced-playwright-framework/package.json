@@ -1,0 +1,16 @@
+{
+  "name": "qa-pipeline-playwright-output",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^25.0.6",
+    "dotenv": "^17.2.3",
+    "typescript": "^5.9.3"
+  }
+}

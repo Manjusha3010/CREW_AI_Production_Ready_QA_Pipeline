@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QA Pipeline — Jira to Test Artifacts</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #059669;
+      --danger: #f87171;
+      --border: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+    h1 { margin: 0 0 0.35rem; font-size: 1.85rem; }
+    .subtitle { color: var(--muted); margin-bottom: 1.5rem; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      resize: vertical;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      padding: 0.85rem;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    .hint { color: var(--muted); font-size: 0.85rem; margin-top: 0.45rem; }
+    .actions { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 0.7rem 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #052e1f;
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary { background: var(--panel-2); color: var(--text); }
+    .status-pill {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #14532d;
+      color: #bbf7d0;
+    }
+    .status-pill.running { background: #713f12; color: #fde68a; }
+    .status-pill.error { background: #7f1d1d; color: #fecaca; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      max-height: 320px;
+      overflow: auto;
+      background: #0b1220;
+      border-radius: 10px;
+      padding: 0.85rem;
+      border: 1px solid var(--border);
+    }
+    .ticket-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 0.85rem;
+      background: #111827;
+    }
+    .ticket-card h3 { margin: 0 0 0.5rem; color: #6ee7b7; }
+    .links { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.65rem 0; }
+    .links a {
+      color: #a7f3d0;
+      text-decoration: none;
+      background: #064e3b;
+      padding: 0.35rem 0.65rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .links a:hover { background: #047857; }
+    .tree {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      background: #0b1220;
+      border-radius: 10px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      overflow: auto;
+      max-height: 260px;
+    }
+    .empty { color: var(--muted); font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>QA Pipeline UI</h1>
+    <p class="subtitle">Enter multiple Jira IDs to generate test plans, Jira CSV test cases, and Playwright framework files.</p>
+
+    <div class="card">
+      <label for="jiraIds">Jira Ticket IDs</label>
+      <textarea id="jiraIds" placeholder="QA-13&#10;QA-14, QA-15"></textarea>
+      <p class="hint">Separate IDs with commas, spaces, or new lines.</p>
+      <div class="actions">
+        <button id="runBtn" class="btn-primary">Run Pipeline</button>
+        <button id="refreshBtn" class="btn-secondary">Refresh Outputs</button>
+        <span id="statusPill" class="status-pill">Idle</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.1rem;">Live Log</h2>
+        <pre id="logBox" class="empty">Waiting to start...</pre>
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.1rem;">Output Structure</h2>
+        <div id="resultsBox" class="empty">Run the pipeline to see per-ticket folders under <code>output/&lt;TICKET_ID&gt;/</code>.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const jiraIdsEl = document.getElementById("jiraIds");
+    const runBtn = document.getElementById("runBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const statusPill = document.getElementById("statusPill");
+    const logBox = document.getElementById("logBox");
+    const resultsBox = document.getElementById("resultsBox");
+
+    let pollTimer = null;
+
+    function setStatus(text, mode = "") {
+      statusPill.textContent = text;
+      statusPill.className = "status-pill" + (mode ? ` ${mode}` : "");
+    }
+
+    function renderLogs(logs) {
+      if (!logs.length) {
+        logBox.textContent = "Waiting to start...";
+        logBox.classList.add("empty");
+        return;
+      }
+      logBox.classList.remove("empty");
+      logBox.textContent = logs.join("\n");
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function renderSummaries(summaries) {
+      if (!summaries.length) {
+        resultsBox.innerHTML = '<p class="empty">No outputs yet.</p>';
+        return;
+      }
+
+      resultsBox.innerHTML = summaries.map((s) => {
+        const mdLink = `/api/download?ticket=${encodeURIComponent(s.ticket_id)}&file=${encodeURIComponent("test_plan.md")}`;
+        const csvLink = `/api/download?ticket=${encodeURIComponent(s.ticket_id)}&file=${encodeURIComponent("test_cases.csv")}`;
+        const tree = (s.folder_structure || "").replace(/</g, "&lt;");
+        return `
+          <div class="ticket-card">
+            <h3>${s.ticket_id}</h3>
+            <div class="links">
+              <a href="${mdLink}" download>Download test_plan.md</a>
+              <a href="${csvLink}" download>Download test_cases.csv</a>
+            </div>
+            <div class="tree"><pre style="margin:0;background:transparent;border:none;padding:0;max-height:none;">output/${s.ticket_id}/
+${tree}</pre></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function fetchStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      runBtn.disabled = data.running;
+      setStatus(
+        data.running
+          ? `Running ${data.current_ticket || "..."}`
+          : (data.failed?.length ? "Finished with errors" : "Idle"),
+        data.running ? "running" : (data.failed?.length ? "error" : "")
+      );
+      renderLogs(data.logs || []);
+      if (data.summaries?.length) renderSummaries(data.summaries);
+      if (!data.running && pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        await fetchOutputs();
+      }
+    }
+
+    async function fetchOutputs() {
+      const res = await fetch("/api/outputs");
+      const data = await res.json();
+      renderSummaries(data.summaries || []);
+    }
+
+    runBtn.addEventListener("click", async () => {
+      const jira_ids = jiraIdsEl.value.trim();
+      if (!jira_ids) {
+        alert("Please enter at least one Jira ID.");
+        return;
+      }
+      const res = await fetch("/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jira_ids }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Failed to start pipeline.");
+        return;
+      }
+      setStatus("Starting...", "running");
+      runBtn.disabled = true;
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(fetchStatus, 2000);
+      fetchStatus();
+    });
+
+    refreshBtn.addEventListener("click", fetchOutputs);
+    fetchOutputs();
+  </script>
+</body>
+</html>

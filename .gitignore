@@ -1,0 +1,22 @@
+﻿# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+
+# Generated outputs
+output/
+
+# Node
+node_modules/
+
+# Playwright artifacts
+playwright-report/
+test-results/
+
+# OS/Editor
+.DS_Store
+Thumbs.db
+.vscode/

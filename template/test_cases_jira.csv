@@ -1,0 +1,5 @@
+Issue Id,Summary,Test Type,Priority,Preconditions,Step Action,Step Data,Step Expected Result
+TC-001,Example - Verify successful login with valid credentials,Manual,P0,User account exists and application is reachable,Navigate to the login page,,Login page loads with username and password fields visible
+TC-001,Example - Verify successful login with valid credentials,Manual,P0,User account exists and application is reachable,Enter valid username in the username field,testuser@example.com,Username field accepts the input
+TC-001,Example - Verify successful login with valid credentials,Manual,P0,User account exists and application is reachable,Enter valid password in the password field,SecurePass123,Password field masks the input
+TC-001,Example - Verify successful login with valid credentials,Manual,P0,User account exists and application is reachable,Click the Login button,,User is redirected to the home page and session is active
