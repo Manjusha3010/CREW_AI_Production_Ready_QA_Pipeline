@@ -11,6 +11,19 @@ It also includes a lightweight local web UI for batch execution.
 
 ---
 
+## Live Demo (Option 1)
+
+This project is deployed on Vercel as a static documentation/demo UI:
+
+- [https://crew-ai-production-ready-qa-pipeline-d6dwvo4bw.vercel.app](https://crew-ai-production-ready-qa-pipeline-d6dwvo4bw.vercel.app)
+- Alias: [https://crew-ai-production-ready-qa-pipelin.vercel.app](https://crew-ai-production-ready-qa-pipelin.vercel.app)
+
+Note:
+- This Vercel app is the docs/demo frontend (Option 1).
+- Full CrewAI + Jira execution still runs locally via Python.
+
+---
+
 ## Super Simple File Guide
 
 If you are new, read this first:
